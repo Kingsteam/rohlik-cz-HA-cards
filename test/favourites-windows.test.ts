@@ -8,7 +8,9 @@ import {
 import {
   freeCount,
   groupByDay,
+  hasSlotsAttribute,
   lengthsOf,
+  parseWindows,
   pickDay,
   readWindows,
   windowsFor,
@@ -124,5 +126,17 @@ describe("delivery windows", () => {
 
   it("returns [] without the attribute", () => {
     expect(readWindows(undefined)).toEqual([]);
+  });
+});
+
+describe("window list from the get_delivery_slots action", () => {
+  it("parses a plain list like the old attribute", () => {
+    expect(parseWindows(SLOTS)).toEqual(readWindows(entity({ slots: SLOTS })));
+    expect(parseWindows(undefined)).toEqual([]);
+  });
+
+  it("tells old and new sensors apart", () => {
+    expect(hasSlotsAttribute(entity({ slots: [] }))).toBe(true);
+    expect(hasSlotsAttribute(entity({ next_slots: SLOTS, revision: "abc" }))).toBe(false);
   });
 });

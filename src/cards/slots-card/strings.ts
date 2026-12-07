@@ -23,6 +23,8 @@ export const strings: Dict = {
     windows_booked: "Obsazeno",
     windows_none_free: "V tento den už není nic volného.",
     windows_empty: "Žádná doručovací okna nejsou známa.",
+    windows_loading: "Načítám doručovací okna…",
+    windows_error: "Doručovací okna se nepodařilo načíst.",
     windows_needs_update: "Seznam oken potřebuje novější HA-RohlikCZ se senzorem doručovacích oken.",
   },
   en: {
@@ -47,6 +49,8 @@ export const strings: Dict = {
     windows_booked: "Booked out",
     windows_none_free: "Nothing left on this day.",
     windows_empty: "No delivery windows known.",
+    windows_loading: "Loading delivery windows…",
+    windows_error: "The delivery windows could not be loaded.",
     windows_needs_update: "The window list needs a newer HA-RohlikCZ with the Delivery slots sensor.",
   },
   de: {
@@ -71,6 +75,8 @@ export const strings: Dict = {
     windows_booked: "Ausgebucht",
     windows_none_free: "An diesem Tag ist nichts mehr frei.",
     windows_empty: "Keine Lieferfenster bekannt.",
+    windows_loading: "Lieferfenster werden geladen…",
+    windows_error: "Lieferfenster konnten nicht geladen werden.",
     windows_needs_update: "Die Liste der Lieferfenster braucht ein neueres HA-RohlikCZ mit dem Sensor Lieferfenster.",
   },
 };

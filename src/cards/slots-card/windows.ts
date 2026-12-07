@@ -32,9 +32,21 @@ function toNumber(value: unknown, fallback = 0): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-/** Reads the `slots` attribute into windows sorted by start; bad entries are dropped. */
+/**
+ * Older HA-RohlikCZ versions carry the whole list in the sensor's `slots`
+ * attribute; newer ones serve it through `rohlikcz.get_delivery_slots`.
+ */
+export function hasSlotsAttribute(entity: HassEntity | undefined): boolean {
+  return Array.isArray(entity?.attributes?.["slots"]);
+}
+
+/** Reads the `slots` attribute into windows (see `parseWindows`). */
 export function readWindows(entity: HassEntity | undefined): DeliveryWindow[] {
-  const raw = entity?.attributes?.["slots"];
+  return parseWindows(entity?.attributes?.["slots"]);
+}
+
+/** Turns a raw slot list into windows sorted by start; bad entries are dropped. */
+export function parseWindows(raw: unknown): DeliveryWindow[] {
   if (!Array.isArray(raw)) return [];
   const out: DeliveryWindow[] = [];
   for (const entry of raw) {

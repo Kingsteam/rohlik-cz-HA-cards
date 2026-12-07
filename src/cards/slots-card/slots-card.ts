@@ -20,7 +20,9 @@ import {
 import {
   freeCount,
   groupByDay,
+  hasSlotsAttribute,
   lengthsOf,
+  parseWindows,
   pickDay,
   readWindows,
   windowsFor,
@@ -70,6 +72,14 @@ export class RohlikSlotsCard extends RohlikBaseCard<SlotsCardConfig> {
   /** Window length shown in the window list: 60 or 15 minutes. */
   @litState() private selectedLength = 60;
 
+  /** Windows from `get_delivery_slots`; null until the first answer. */
+  @litState() private fetched: DeliveryWindow[] | null = null;
+
+  @litState() private fetchFailed = false;
+
+  /** Sensor revision the fetched windows belong to. */
+  private fetchedKey: string | null = null;
+
   private pollTimer: ReturnType<typeof setInterval> | undefined;
 
   private pollSeconds: number | undefined;
@@ -103,6 +113,8 @@ export class RohlikSlotsCard extends RohlikBaseCard<SlotsCardConfig> {
 
   public setConfig(config: SlotsCardConfig): void {
     super.setConfig(config);
+    this.fetched = null;
+    this.fetchedKey = null;
     this.watching = this.loadWatchFlag();
     const choice = this.loadChoice();
     this.selectedDay = choice.day;
@@ -159,6 +171,39 @@ export class RohlikSlotsCard extends RohlikBaseCard<SlotsCardConfig> {
     // `watching` flag and `watch_interval` config on every update, since
     // both are private/protected fields `PropertyValueMap#has` can't key on.
     this.syncPolling();
+    this.syncWindows();
+  }
+
+  /** Loads the window list again whenever the sensor reports a new revision. */
+  private syncWindows(): void {
+    if (!this.hass || !this.config?.show_windows) return;
+    const entityId = this.entityId("delivery_slots");
+    const entity = this.state("delivery_slots");
+    if (!entityId || !entity || hasSlotsAttribute(entity)) return;
+    if (entity.state === "unavailable") return;
+    const key = `${entityId}|${String(entity.attributes["revision"] ?? entity.last_updated)}`;
+    if (key === this.fetchedKey) return;
+    this.fetchedKey = key;
+    void this.loadWindows(entityId, key);
+  }
+
+  private async loadWindows(entityId: string, key: string): Promise<void> {
+    try {
+      const configEntryId = await getConfigEntryId(this.hass, entityId);
+      if (!configEntryId) throw new Error("no config entry");
+      const response = await callRohlik<{ slots?: unknown }>(
+        this.hass,
+        configEntryId,
+        "get_delivery_slots",
+        {},
+        true,
+      );
+      if (key !== this.fetchedKey) return; // a newer request is on its way
+      this.fetched = parseWindows(response?.slots);
+      this.fetchFailed = false;
+    } catch {
+      if (key === this.fetchedKey) this.fetchFailed = true;
+    }
   }
 
   private watchStorageKey(): string | null {
@@ -337,7 +382,13 @@ export class RohlikSlotsCard extends RohlikBaseCard<SlotsCardConfig> {
     if (!this.entityId("delivery_slots")) {
       return html`<div class="windows-hint">${this.t("windows_needs_update")}</div>`;
     }
-    const days = groupByDay(readWindows(this.state("delivery_slots")));
+    const entity = this.state("delivery_slots");
+    const inAttribute = hasSlotsAttribute(entity);
+    if (!inAttribute && this.fetched === null && entity?.state !== "unavailable") {
+      const key = this.fetchFailed ? "windows_error" : "windows_loading";
+      return html`<div class="windows-hint">${this.t(key)}</div>`;
+    }
+    const days = groupByDay(inAttribute ? readWindows(entity) : (this.fetched ?? []));
     if (days.length === 0) {
       return html`<div class="windows-hint">${this.t("windows_empty")}</div>`;
     }

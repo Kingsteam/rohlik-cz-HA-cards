@@ -636,7 +636,8 @@ export function buildHass({ lang = "cs", state = "arriving", cart = "default" } 
       updated: FIXED_NOW_ISO,
     });
     const windows = buildDeliverySlots();
-    add("sensor", "delivery_slots", windows.filter((w) => w.free > 0).length, { slots: windows });
+    const free = windows.filter((w) => w.free > 0);
+    add("sensor", "delivery_slots", free.length, { next_slots: free.slice(0, 5), revision: "preview" });
   }
 
   // ---- todo ----
@@ -705,6 +706,9 @@ export function buildHass({ lang = "cs", state = "arriving", cart = "default" } 
             ],
           },
         };
+      }
+      if (domain === "rohlikcz" && service === "get_delivery_slots") {
+        return { context: {}, response: { slots: buildDeliverySlots() } };
       }
       if (returnResponse) {
         return { context: {}, response: {} };

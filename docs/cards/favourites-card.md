@@ -1,7 +1,8 @@
 # rohlik-favourites-card
 
 Your favourite products as a touch-friendly list with a large add-to-cart button.
-Reads the `favourites` sensor of HA-RohlikCZ (attribute `products`).
+Reads the `favourites` sensor of HA-RohlikCZ (attribute `products`). The sensor is
+disabled by default: enable it in the entity settings first.
 
 ## Options
 
